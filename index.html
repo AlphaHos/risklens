@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RiskLens — Risk Register, Heat Map & ALE Analysis</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">◆</span>
+    <div>
+      <h1>RiskLens</h1>
+      <p class="sub">Risk Register · Heat Map · Quantitative (ALE) Analysis</p>
+    </div>
+  </div>
+  <div class="org">
+    <label for="orgName">Organization</label>
+    <input id="orgName" type="text" placeholder="Organization name">
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="dashboard" role="tab">Dashboard</button>
+  <button class="tab" data-tab="register" role="tab">Risk Register</button>
+  <button class="tab" data-tab="heatmap" role="tab">Heat Map</button>
+  <button class="tab" data-tab="ale" role="tab">ALE & Cost-Benefit</button>
+  <button class="tab" data-tab="report" role="tab">Report</button>
+</nav>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="panel active">
+    <div class="kpis" id="kpis"></div>
+    <div class="two-col">
+      <div class="card">
+        <h2>Top risks (by score)</h2>
+        <ol id="topRisks" class="toplist"></ol>
+      </div>
+      <div class="card">
+        <h2>Risks by level</h2>
+        <div id="levelBars"></div>
+        <h2 style="margin-top:24px">Proposed controls by type</h2>
+        <div id="controlBars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REGISTER -->
+  <section id="register" class="panel">
+    <div class="toolbar">
+      <button class="btn primary" id="addBtn">+ Add risk</button>
+      <input id="search" type="search" placeholder="Search risks…">
+      <select id="filterLevel">
+        <option value="">All levels</option>
+        <option>Critical</option><option>High</option><option>Medium</option><option>Low</option>
+      </select>
+      <span class="spacer"></span>
+      <button class="btn" id="exportCsv">Export CSV</button>
+      <button class="btn" id="exportJson">Export JSON</button>
+      <label class="btn">Import JSON<input type="file" id="importJson" accept=".json" hidden></label>
+      <button class="btn" id="loadSample">Load sample</button>
+      <button class="btn danger" id="clearAll">Clear all</button>
+    </div>
+    <div class="table-wrap">
+      <table class="reg">
+        <thead>
+          <tr>
+            <th data-sort="id">ID</th>
+            <th data-sort="title">Risk</th>
+            <th data-sort="asset">Asset</th>
+            <th data-sort="likelihood">L</th>
+            <th data-sort="impact">I</th>
+            <th data-sort="score">Score</th>
+            <th>Level</th>
+            <th data-sort="ale">ALE</th>
+            <th>Treatment</th>
+            <th>Control</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="regBody"></tbody>
+      </table>
+      <p id="emptyMsg" class="empty" hidden>No risks yet. Click “+ Add risk” or “Load sample”.</p>
+    </div>
+  </section>
+
+  <!-- HEAT MAP -->
+  <section id="heatmap" class="panel">
+    <div class="two-col">
+      <div class="card">
+        <h2>Inherent risk heat map</h2>
+        <p class="hint">Likelihood × Impact (1–5). Click a cell to see its risks.</p>
+        <div class="hm-wrap">
+          <div class="hm-ylabel">Likelihood →</div>
+          <div id="heatGrid" class="heat"></div>
+        </div>
+        <div class="hm-xlabel">Impact →</div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="card">
+        <h2 id="cellTitle">Select a cell</h2>
+        <ul id="cellList" class="cell-list"></ul>
+        <h2 style="margin-top:24px">Residual heat map (after controls)</h2>
+        <p class="hint">Uses the residual likelihood and impact you set for each risk.</p>
+        <div id="heatGridRes" class="heat small"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ALE -->
+  <section id="ale" class="panel">
+    <div class="two-col wide-right">
+      <div class="card">
+        <h2>Quick ALE calculator</h2>
+        <p class="hint">SLE = AV × EF &nbsp;·&nbsp; ALE = SLE × ARO</p>
+        <div class="form-grid">
+          <label>Asset value (AV) $<input type="number" id="cAV" value="100000" min="0"></label>
+          <label>Exposure factor (EF) %<input type="number" id="cEF" value="40" min="0" max="100"></label>
+          <label>ARO (times / year)<input type="number" id="cARO" value="2" min="0" step="0.1"></label>
+          <label>Control cost / year $<input type="number" id="cCost" value="20000" min="0"></label>
+          <label>EF after control %<input type="number" id="cEF2" value="10" min="0" max="100"></label>
+          <label>ARO after control<input type="number" id="cARO2" value="0.5" min="0" step="0.1"></label>
+        </div>
+        <div id="calcOut" class="calc-out"></div>
+      </div>
+      <div class="card">
+        <h2>Cost-benefit per risk</h2>
+        <p class="hint">Value of control = ALE before − ALE after − annual control cost.</p>
+        <div id="aleChart"></div>
+        <div class="table-wrap">
+          <table class="reg compact">
+            <thead><tr><th>Risk</th><th>ALE before</th><th>ALE after</th><th>Control cost</th><th>Net value</th><th>ROSI</th><th>Decision</th></tr></thead>
+            <tbody id="aleBody"></tbody>
+            <tfoot id="aleFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPORT -->
+  <section id="report" class="panel">
+    <div class="toolbar">
+      <button class="btn primary" id="printBtn">Print / Save as PDF</button>
+    </div>
+    <article id="reportBody" class="report"></article>
+  </section>
+</main>
+
+<!-- RISK FORM DIALOG -->
+<div id="modal" class="modal" hidden>
+  <form id="riskForm" class="modal-box">
+    <h2 id="formTitle">Add risk</h2>
+    <div class="form-grid">
+      <label class="full">Risk title<input name="title" required placeholder="e.g. Ransomware encrypts patient records"></label>
+      <label>Asset<input name="asset" required placeholder="e.g. Patient database"></label>
+      <label>Threat source<input name="threat" placeholder="e.g. Cybercriminal group"></label>
+      <label>Category
+        <select name="category">
+          <option>Malware</option><option>Phishing / Social engineering</option><option>Unauthorized access</option>
+          <option>Data leak</option><option>Physical / Environmental</option><option>System failure</option>
+          <option>Third-party / Vendor</option><option>Insider threat</option><option>Other</option>
+        </select>
+      </label>
+      <label>Owner<input name="owner" placeholder="e.g. IT Manager"></label>
+      <label>Likelihood (1–5)<select name="likelihood"></select></label>
+      <label>Impact (1–5)<select name="impact"></select></label>
+      <label>Asset value (AV) $<input name="av" type="number" min="0" value="0"></label>
+      <label>Exposure factor (EF) %<input name="ef" type="number" min="0" max="100" value="0"></label>
+      <label>ARO (per year)<input name="aro" type="number" min="0" step="0.01" value="0"></label>
+      <label>Treatment
+        <select name="treatment"><option>Mitigate</option><option>Transfer</option><option>Accept</option><option>Avoid</option></select>
+      </label>
+      <label>Control type
+        <select name="controlType"><option>Technical</option><option>Administrative</option><option>Physical</option></select>
+      </label>
+      <label class="full">Proposed control<input name="control" placeholder="e.g. Offline backups + EDR"><small id="suggest" class="suggest"></small></label>
+      <label>Control cost / year $<input name="controlCost" type="number" min="0" value="0"></label>
+      <label>Residual likelihood<select name="resLikelihood"></select></label>
+      <label>Residual impact<select name="resImpact"></select></label>
+      <label>EF after control %<input name="ef2" type="number" min="0" max="100" value="0"></label>
+      <label>ARO after control<input name="aro2" type="number" min="0" step="0.01" value="0"></label>
+      <label>Status
+        <select name="status"><option>Open</option><option>In progress</option><option>Closed</option></select>
+      </label>
+    </div>
+    <p id="formErr" class="err" hidden></p>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="cancelBtn">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
